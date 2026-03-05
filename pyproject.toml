@@ -1,0 +1,4 @@
+[tool.taskipy.tasks]
+dev = "fastapi dev src/main.py"
+lint = "black . && isort ."
+run = "fastapi run src/main.py"
