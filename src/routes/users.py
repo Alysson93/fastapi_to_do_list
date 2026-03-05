@@ -1,7 +1,7 @@
+from datetime import datetime
 from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
-from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
@@ -9,7 +9,7 @@ from sqlalchemy import select
 from src.db import AsyncSession, get_session
 from src.models.DTOs import UserRequest, UserResponse
 from src.models.entities import User
-from src.security import get_password_hash, get_current_user
+from src.security import get_current_user, get_password_hash
 
 T_SESSION = Annotated[AsyncSession, Depends(get_session)]
 T_USER = Annotated[User, Depends(get_current_user)]
@@ -42,18 +42,25 @@ async def create_user(session: T_SESSION, data: UserRequest):
     return user
 
 
-@router.put('/{id}', response_model=UserResponse)
+@router.put("/{id}", response_model=UserResponse)
 async def update_user(session: T_SESSION, user: T_USER, id: UUID, data: UserRequest):
     if user.id != id:
-        raise HTTPException(status_code=HTTPStatus.FORBIDDEN, detail='Not enough permissions')
+        raise HTTPException(
+            status_code=HTTPStatus.FORBIDDEN, detail="Not enough permissions"
+        )
     exists = await session.scalars(
         select(User).where(
-            ((User.username == data.username) | (User.email == data.email) & (User.id != user.id))
+            (
+                (User.username == data.username)
+                | (User.email == data.email) & (User.id != user.id)
+            )
         )
     )
     exists = exists.all()
     if len(exists) > 0:
-        raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail='User already exists')
+        raise HTTPException(
+            status_code=HTTPStatus.BAD_REQUEST, detail="User already exists"
+        )
     user.username = data.username
     user.password = get_password_hash(data.password)
     user.first_name = data.first_name
@@ -65,10 +72,13 @@ async def update_user(session: T_SESSION, user: T_USER, id: UUID, data: UserRequ
     session.refresh(user)
     return user
 
-@router.delete('/{id}', status_code=HTTPStatus.NO_CONTENT)
+
+@router.delete("/{id}", status_code=HTTPStatus.NO_CONTENT)
 async def delete_user(session: T_SESSION, user: T_USER, id: UUID):
     if user.id != id:
-        raise HTTPException(status_code=HTTPStatus.FORBIDDEN, detail='Not enough permissions')
+        raise HTTPException(
+            status_code=HTTPStatus.FORBIDDEN, detail="Not enough permissions"
+        )
     await session.delete(user)
     await session.commit()
     return user

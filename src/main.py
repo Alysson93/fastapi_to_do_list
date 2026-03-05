@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from src.routes import users, auth
+from src.routes import auth, todos, users
 
 app = FastAPI(
     title="To do list API",
@@ -8,6 +8,7 @@ app = FastAPI(
     version="1.0.0",
 )
 app.include_router(auth.router)
+app.include_router(todos.router)
 app.include_router(users.router)
 
 
